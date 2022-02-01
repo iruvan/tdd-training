@@ -63,7 +63,7 @@ func TestGetProductFromDB(t *testing.T) {
 
 			tt.mock(mock)
 
-			got, err := GetProductFromDB(sqldb.NewFromDB(db, db, "postgres"),
+			got, err := GetProductFromDB(sqldb.NewFromDB(db, db, "driver"),
 				ctx, productID)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("GetProductFromDB() error = %v, wantErr %v", err, tt.wantErr)
