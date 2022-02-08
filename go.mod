@@ -3,9 +3,11 @@ module github.com/iruvan/tdd-training
 go 1.17
 
 require (
+	github.com/golang/mock v1.4.4
 	github.com/jarcoal/httpmock v1.1.0
 	github.com/json-iterator/go v1.1.12
 	github.com/stretchr/testify v1.4.0
+	github.com/tokopedia/grpc v3.9.77+incompatible
 	github.com/tokopedia/tdk v1.2.11
 	gopkg.in/DATA-DOG/go-sqlmock.v1 v1.3.0
 )
@@ -34,7 +36,11 @@ require (
 	github.com/rs/xid v1.3.0 // indirect
 	github.com/rs/zerolog v1.26.1 // indirect
 	github.com/smartystreets/goconvey v1.7.2 // indirect
+	golang.org/x/net v0.0.0-20210805182204-aaa1db679c0d // indirect
 	golang.org/x/sys v0.0.0-20220114195835-da31bd327af9 // indirect
+	golang.org/x/text v0.3.6 // indirect
+	google.golang.org/genproto v0.0.0-20200825200019-8632dd797987 // indirect
+	google.golang.org/grpc v1.31.0 // indirect
 	google.golang.org/protobuf v1.26.0 // indirect
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 )
