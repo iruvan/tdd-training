@@ -2,12 +2,11 @@ package mock_http
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
-	"time"
-
-	"github.com/tokopedia/tdk/go/net/httpclient"
 )
 
 type ProductData struct {
@@ -16,23 +15,36 @@ type ProductData struct {
 	VariantName string `json:"variant_name"`
 }
 
-const productURL = "product-url.com/"
+// ErrProductNotFound is returned when the API answers 404.
+var ErrProductNotFound = errors.New("product not found")
 
-func GetProductFromAPI(ctx context.Context, productID int64) (ProductData, error) {
-	httpCli := httpclient.NewSimple(2 * time.Second)
-	url := productURL + strconv.FormatInt(productID, 10)
-	header := http.Header{}
-	header.Add("Cache-Control", "no-cache")
-	header.Add("Content-Type", "application/json")
+// GetProductFromAPI fetches a product from baseURL/{productID}.
+// The caller sets the timeout on client.
+func GetProductFromAPI(ctx context.Context, client *http.Client, baseURL string, productID int64) (ProductData, error) {
+	url := baseURL + "/" + strconv.FormatInt(productID, 10)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return ProductData{}, err
+	}
+	req.Header.Set("Cache-Control", "no-cache")
+	req.Header.Set("Accept", "application/json")
+
+	resp, err := client.Do(req)
+	if err != nil {
+		return ProductData{}, err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return ProductData{}, ErrProductNotFound
+	}
+	if resp.StatusCode != http.StatusOK {
+		return ProductData{}, fmt.Errorf("unexpected status: %s", resp.Status)
+	}
 
 	var result ProductData
-	httpResp, err := httpCli.GetDecode(ctx, url, header, &result)
-	if err != nil {
-		if httpResp != nil && httpResp.StatusCode == http.StatusNotFound {
-			return ProductData{}, errors.New("product not found")
-		}
-
-		return ProductData{}, err
+	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
+		return ProductData{}, fmt.Errorf("decode product: %w", err)
 	}
 
 	return result, nil
