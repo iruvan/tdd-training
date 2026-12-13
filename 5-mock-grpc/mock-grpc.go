@@ -2,8 +2,12 @@ package mock_grpc
 
 import (
 	"context"
-	pb "github.com/tokopedia/grpc/tome/proto"
+
+	"github.com/iruvan/tdd-training/5-mock-grpc/pb"
 )
+
+//go:generate protoc --go_out=. --go_opt=paths=source_relative --go-grpc_out=. --go-grpc_opt=paths=source_relative pb/product.proto
+//go:generate go tool mockgen -destination=mock_grpc_mock_test.go -package=mock_grpc github.com/iruvan/tdd-training/5-mock-grpc/pb ProductServiceClient
 
 type ProductData struct {
 	ProductID   int64  `json:"product_id"`
@@ -12,26 +16,20 @@ type ProductData struct {
 }
 
 type repo struct {
-	product productClient
-}
-
-//go:generate mockgen -source=mock-grpc.go -package=mock_grpc -destination=mock_grpc_mock_test.go
-type productClient interface {
-	ProductInfoReq(ctx context.Context, productID int64) (res *pb.ProductInfoResponse, err error)
+	product pb.ProductServiceClient
 }
 
 func (r *repo) GetProductFromGRPC(ctx context.Context, productID int64) (ProductData, error) {
-	result, err := r.product.ProductInfoReq(ctx, productID)
+	result, err := r.product.GetProduct(ctx, &pb.GetProductRequest{ProductId: productID})
 	if err != nil {
 		return ProductData{}, err
 	}
-	if result == nil || len(result.Data) == 0 || result.Data[0] == nil {
-		return ProductData{}, nil
-	}
 
-	product := result.Data[0].Basic
+	// Getters are nil-safe, so a missing product yields an empty ProductData.
+	product := result.GetProduct()
 	return ProductData{
-		ProductID:   product.GetProductID(),
+		ProductID:   product.GetProductId(),
 		ProductName: product.GetName(),
+		VariantName: product.GetVariantName(),
 	}, nil
 }

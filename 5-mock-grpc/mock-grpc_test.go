@@ -3,10 +3,11 @@ package mock_grpc
 import (
 	"context"
 	"errors"
-	"github.com/golang/mock/gomock"
-	pb "github.com/tokopedia/grpc/tome/proto"
 	"reflect"
 	"testing"
+
+	"github.com/iruvan/tdd-training/5-mock-grpc/pb"
+	"go.uber.org/mock/gomock"
 )
 
 func Test_repo_GetProductFromGRPC(t *testing.T) {
@@ -15,33 +16,33 @@ func Test_repo_GetProductFromGRPC(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		mock    func(m *MockproductClient)
+		mock    func(m *MockProductServiceClient)
 		want    ProductData
 		wantErr bool
 	}{
 		{
 			name: "success",
-			mock: func(m *MockproductClient) {
-				m.EXPECT().ProductInfoReq(ctx, productID).
-					Return(&pb.ProductInfoResponse{
-						Data: []*pb.ProductInfoResponseData{{
-							Basic: &pb.Basic{
-								ProductID: productID,
-								Name:      "product name",
-							},
-						}},
+			mock: func(m *MockProductServiceClient) {
+				m.EXPECT().GetProduct(ctx, gomock.Cond(isRequestFor(productID))).
+					Return(&pb.GetProductResponse{
+						Product: &pb.Product{
+							ProductId:   productID,
+							Name:        "product name",
+							VariantName: "variant name",
+						},
 					}, nil)
 			},
 			want: ProductData{
 				ProductID:   productID,
 				ProductName: "product name",
+				VariantName: "variant name",
 			},
 			wantErr: false,
 		},
 		{
 			name: "empty data",
-			mock: func(m *MockproductClient) {
-				m.EXPECT().ProductInfoReq(ctx, productID).
+			mock: func(m *MockProductServiceClient) {
+				m.EXPECT().GetProduct(ctx, gomock.Cond(isRequestFor(productID))).
 					Return(nil, nil)
 			},
 			want:    ProductData{},
@@ -49,8 +50,8 @@ func Test_repo_GetProductFromGRPC(t *testing.T) {
 		},
 		{
 			name: "failed get grpc",
-			mock: func(m *MockproductClient) {
-				m.EXPECT().ProductInfoReq(ctx, productID).
+			mock: func(m *MockProductServiceClient) {
+				m.EXPECT().GetProduct(ctx, gomock.Cond(isRequestFor(productID))).
 					Return(nil, errors.New("err"))
 			},
 			want:    ProductData{},
@@ -61,7 +62,7 @@ func Test_repo_GetProductFromGRPC(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ctl := gomock.NewController(t)
 			defer ctl.Finish()
-			mockProduct := NewMockproductClient(ctl)
+			mockProduct := NewMockProductServiceClient(ctl)
 			r := &repo{
 				product: mockProduct,
 			}
@@ -77,4 +78,8 @@ func Test_repo_GetProductFromGRPC(t *testing.T) {
 			}
 		})
 	}
+}
+
+func isRequestFor(productID int64) func(*pb.GetProductRequest) bool {
+	return func(req *pb.GetProductRequest) bool { return req.GetProductId() == productID }
 }

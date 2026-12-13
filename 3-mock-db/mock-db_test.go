@@ -7,9 +7,8 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/pashagolub/pgxmock/v4"
 	"github.com/stretchr/testify/require"
-	"github.com/tokopedia/tdk/go/sql/sqldb"
-	"gopkg.in/DATA-DOG/go-sqlmock.v1"
 )
 
 func TestGetProductFromDB(t *testing.T) {
@@ -19,15 +18,15 @@ func TestGetProductFromDB(t *testing.T) {
 
 	tests := []struct {
 		name    string
-		mock    func(m sqlmock.Sqlmock)
+		mock    func(m pgxmock.PgxConnIface)
 		want    ProductData
 		wantErr bool
 	}{
 		{
 			name: "success",
-			mock: func(m sqlmock.Sqlmock) {
+			mock: func(m pgxmock.PgxConnIface) {
 				m.ExpectQuery(expectedQuery).WithArgs(productID).
-					WillReturnRows(sqlmock.NewRows([]string{"product_id", "product_name", "variant_name"}).
+					WillReturnRows(pgxmock.NewRows([]string{"product_id", "product_name", "variant_name"}).
 						AddRow(productID, "product name", "variant name"))
 			},
 			want: ProductData{
@@ -39,7 +38,7 @@ func TestGetProductFromDB(t *testing.T) {
 		},
 		{
 			name: "failed",
-			mock: func(m sqlmock.Sqlmock) {
+			mock: func(m pgxmock.PgxConnIface) {
 				m.ExpectQuery(expectedQuery).WithArgs(productID).
 					WillReturnError(errors.New("err"))
 			},
@@ -48,23 +47,34 @@ func TestGetProductFromDB(t *testing.T) {
 		},
 		{
 			name: "no rows",
-			mock: func(m sqlmock.Sqlmock) {
+			mock: func(m pgxmock.PgxConnIface) {
 				m.ExpectQuery(expectedQuery).WithArgs(productID).
-					WillReturnRows(sqlmock.NewRows([]string{"product_id", "product_name", "variant_name"}))
+					WillReturnRows(pgxmock.NewRows([]string{"product_id", "product_name", "variant_name"}))
 			},
 			want:    ProductData{},
 			wantErr: false,
 		},
+		{
+			name: "row error",
+			mock: func(m pgxmock.PgxConnIface) {
+				m.ExpectQuery(expectedQuery).WithArgs(productID).
+					WillReturnRows(pgxmock.NewRows([]string{"product_id", "product_name", "variant_name"}).
+						AddRow(productID, "product name", "variant name").
+						RowError(0, errors.New("err")))
+			},
+			want:    ProductData{},
+			wantErr: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			db, mock, err := sqlmock.New()
+			mock, err := pgxmock.NewConn()
 			require.NoError(t, err)
 
 			tt.mock(mock)
 
-			got, err := GetProductFromDB(sqldb.NewFromDB(db, db, "driver"),
-				ctx, productID)
+			got, err := GetProductFromDB(ctx, mock, productID)
+			require.NoError(t, mock.ExpectationsWereMet())
 			if (err != nil) != tt.wantErr {
 				t.Errorf("GetProductFromDB() error = %v, wantErr %v", err, tt.wantErr)
 				return

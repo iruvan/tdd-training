@@ -2,9 +2,9 @@ package mock_db
 
 import (
 	"context"
-	"database/sql"
+	"errors"
 
-	"github.com/tokopedia/tdk/go/sql/sqldb"
+	"github.com/jackc/pgx/v5"
 )
 
 type ProductData struct {
@@ -22,11 +22,21 @@ const queryGetProduct = `
 		product_id = $1
 `
 
-func GetProductFromDB(db *sqldb.DB, ctx context.Context, productID int64) (ProductData, error) {
-	var result ProductData
-	err := db.GetContext(ctx, &result, queryGetProduct, productID)
+// Querier is the part of pgx used here. *pgx.Conn and *pgxpool.Pool satisfy it.
+type Querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// GetProductFromDB returns the product, or an empty ProductData if there is no such row.
+func GetProductFromDB(ctx context.Context, db Querier, productID int64) (ProductData, error) {
+	rows, err := db.Query(ctx, queryGetProduct, productID)
 	if err != nil {
-		if err == sql.ErrNoRows {
+		return ProductData{}, err
+	}
+
+	result, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[ProductData])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
 			return ProductData{}, nil
 		}
 
