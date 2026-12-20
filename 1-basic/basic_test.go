@@ -42,3 +42,12 @@ func Test_Calc1(t *testing.T) {
 		})
 	}
 }
+
+func Test_Calc1_invalidDivisorMessage(t *testing.T) {
+	const want = "b value must be greater than zero"
+	for _, b := range []int{0, -1} {
+		if _, err := Calc1(10, b); err == nil || err.Error() != want {
+			t.Errorf("Calc1(10, %d) error = %v, want %q", b, err, want)
+		}
+	}
+}
