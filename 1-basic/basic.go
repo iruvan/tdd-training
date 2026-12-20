@@ -14,7 +14,7 @@ func Calc1(a, b int) (string, error) {
 	// timeNow := time.Now()
 
 	if b < 1 {
-		return "", fmt.Errorf("b value cannot be negative")
+		return "", fmt.Errorf("b value must be greater than zero")
 	}
 
 	result := fmt.Sprintf("the result is : %d", a/b)
