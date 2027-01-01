@@ -15,7 +15,6 @@ type Calc1Result struct {
 }
 
 func Calc1V2(a, b int) (string, error) {
-	// timeNow := time.Now()
 
 	if b < 1 {
 		return "", errors.New("b value must be greater than zero")
@@ -28,12 +27,10 @@ func Calc1V2(a, b int) (string, error) {
 		Result:  result,
 	})
 
-	// log.Println("execution time : ", time.Since(timeNow).String())
 	return string(jsonResult), nil
 }
 
 func Calc1V3(a, b int) (string, error) {
-	// timeNow := time.Now()
 
 	if b < 1 {
 		return "", errors.New("b value must be greater than zero")
@@ -46,14 +43,12 @@ func Calc1V3(a, b int) (string, error) {
 		Result:  result,
 	})
 
-	// log.Println("execution time : ", time.Since(timeNow).String())
 	return string(jsonResult), nil
 }
 
 var jsonIter = jsoniter.ConfigCompatibleWithStandardLibrary
 
 func Calc1V4(a, b int) (string, error) {
-	// timeNow := time.Now()
 
 	if b < 1 {
 		return "", errors.New("b value must be greater than zero")
@@ -66,6 +61,5 @@ func Calc1V4(a, b int) (string, error) {
 		Result:  result,
 	})
 
-	// log.Println("execution time : ", time.Since(timeNow).String())
 	return jsonResult, nil
 }
